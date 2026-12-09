@@ -28,11 +28,18 @@ async function parseWishlistForm(formData: FormData, userId: string) {
     eventDate: String(formData.get("eventDate") ?? ""),
     coverImageUrl: String(formData.get("coverImageUrl") ?? ""),
     visibility: String(formData.get("visibility") ?? "link"),
+    surpriseMode: String(formData.get("surpriseMode") ?? "surprise"),
+    shortfallRule: String(formData.get("shortfallRule") ?? "cheaper_wish"),
+    leftoverRule: String(formData.get("leftoverRule") ?? "next_wish"),
+    theme: String(formData.get("theme") ?? "classic"),
+    delivery: String(formData.get("delivery") ?? "self"),
   };
-  const parsed = wishlistSchema.safeParse(values);
+  const parsed = wishlistSchema.safeParse({ ...values, giftWrap: formData.get("giftWrap") === "on" });
   if (!parsed.success) return { error: { fieldErrors: fieldErrors(parsed.error), values } as FormState };
   const data = parsed.data;
   if (data.occasionId === "always") data.eventDate = null;
+  // Delivering on the day needs a day.
+  if (!data.eventDate) data.delivery = "self";
   const cover = fileFrom(formData, "coverFile");
   if (cover) {
     const up = await uploadImage(cover, userId);

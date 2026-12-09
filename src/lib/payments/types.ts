@@ -6,6 +6,12 @@ export interface CheckoutRequest {
   recipientName: string;
   /** Absolute URL to return to after payment, e.g. the public wishlist. */
   returnUrl: string;
+  /** Absolute origin for provider webhooks. */
+  origin: string;
+  /** Gift day (YYYY-MM-DD): money is held for the recipient until then. Null = always-on list. */
+  releaseDate: string | null;
+  /** The recipient's payout account at the provider, once they've verified. */
+  recipientAccountId: string | null;
 }
 
 export type CheckoutStart =

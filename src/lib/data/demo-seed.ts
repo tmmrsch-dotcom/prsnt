@@ -1,4 +1,5 @@
 import "server-only";
+import { wishlistDefaults } from "./defaults";
 import { randomUUID } from "node:crypto";
 import type { DemoDb } from "./demo-store";
 import type { Contribution, Merchant, Product, Profile, Wishlist, WishlistItem } from "./types";
@@ -75,16 +76,16 @@ export function buildSeed(): DemoDb {
     return m;
   };
 
-  const person = (p: Omit<Profile, "id" | "createdAt" | "onboardedAt">, email?: string): Profile => {
-    const profile: Profile = { id: randomUUID(), createdAt: ago(24 * 60), onboardedAt: ago(24 * 60), ...p };
+  const person = (p: Omit<Profile, "id" | "createdAt" | "onboardedAt" | "payoutVerifiedAt" | "payoutAccountId">, email?: string): Profile => {
+    const profile: Profile = { id: randomUUID(), createdAt: ago(24 * 60), onboardedAt: ago(24 * 60), payoutVerifiedAt: null, payoutAccountId: null, ...p };
     db.profiles.push(profile);
     if (email) db.accounts.push({ userId: profile.id, email, passwordHash: hashPassword(DEMO_LOGIN.password) });
     return profile;
   };
 
   let supporterIdx = 0;
-  const list = (owner: Profile, w: Omit<Wishlist, "id" | "ownerId" | "createdAt" | "updatedAt">, items: SeedItem[]) => {
-    const wishlist: Wishlist = { id: randomUUID(), ownerId: owner.id, createdAt: ago(24 * 20), updatedAt: ago(24), ...w };
+  const list = (owner: Profile, w: Omit<Wishlist, "id" | "ownerId" | "createdAt" | "updatedAt" | keyof ReturnType<typeof wishlistDefaults>> & Partial<Wishlist>, items: SeedItem[]) => {
+    const wishlist: Wishlist = { id: randomUUID(), ownerId: owner.id, createdAt: ago(24 * 20), updatedAt: ago(24), ...wishlistDefaults(w), ...w };
     db.wishlists.push(wishlist);
     items.forEach((s, position) => {
       const domain = new URL(s.url).hostname.replace(/^www\./, "");
@@ -127,6 +128,7 @@ export function buildSeed(): DemoDb {
           message,
           isAnonymous: name === null,
           amountCents: Math.round(amount * 100),
+          tipCents: i % 3 === 0 ? 100 : 0,
           currency: "EUR",
           status: "succeeded",
           paymentProvider: "demo",
@@ -166,6 +168,10 @@ export function buildSeed(): DemoDb {
       eventDate: daysFromNow(24),
       coverImageUrl: IMG.coverBirthday,
       visibility: "public",
+      surpriseMode: "surprise",
+      theme: "birthday",
+      giftWrap: true,
+      delivery: "on_date",
     },
     [
       bol("chair", "Fauteuil met hocker, lounge chair", "Zwart leer, walnoot hout. The one I've been dreaming about since forever.", [100, 50, 25, 150, 50, 50], "The big one. Every euro counts!"),
@@ -186,6 +192,7 @@ export function buildSeed(): DemoDb {
       eventDate: null,
       coverImageUrl: IMG.coverGifts,
       visibility: "link",
+      surpriseMode: "open",
     },
     [
       bol("watch", "Daniel Wellington Petite Mini horloge", "19 mm, small and simple.", [20]),
@@ -203,6 +210,9 @@ export function buildSeed(): DemoDb {
       eventDate: daysFromNow(180),
       coverImageUrl: IMG.coverWedding,
       visibility: "public",
+      surpriseMode: "open",
+      theme: "wedding",
+      shortfallRule: "gift_card",
     },
     [
       bol("luggage", "TRVLMORE kofferset, 3-delig", "For the honeymoon and every trip after.", [50, 30]),
@@ -222,6 +232,7 @@ export function buildSeed(): DemoDb {
       eventDate: daysFromNow(40),
       coverImageUrl: IMG.coverHome,
       visibility: "public",
+      surpriseMode: "peek",
     },
     [
       bol("bike", "Popal Daily Dutch N3 stadsfiets", "Amsterdam essential. Göteborg Blue.", [100, 50, 50]),

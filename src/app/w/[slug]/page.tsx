@@ -17,6 +17,9 @@ import { OCCASION_STYLE, occasionLabel } from "@/lib/occasions";
 import { cn } from "@/lib/cn";
 import { requestOrigin } from "@/lib/url";
 import type { WishlistWithItems } from "@/lib/data/types";
+import { maskWishlistForOwner, ownerView } from "@/lib/surprise";
+import { movedNotes, shortfallNoteForGivers } from "@/lib/settlement";
+import { getTheme } from "@/lib/themes";
 
 async function load(slug: string): Promise<WishlistWithItems | null> {
   const w = await (await getStore()).getWishlistWithItems({ slug });
@@ -59,12 +62,17 @@ export default async function PublicWishlistPage({ params, searchParams }: PageP
   const sp = await searchParams;
   await confirmReturningPayment(typeof sp.session_id === "string" ? sp.session_id : undefined);
 
-  const wishlist = await load(slug);
-  if (!wishlist) notFound();
+  const loaded = await load(slug);
+  if (!loaded) notFound();
   const viewer = await getCurrentProfile();
-  const isOwner = viewer?.id === wishlist.ownerId;
+  const isOwner = viewer?.id === loaded.ownerId;
+  // The recipient never gets the surprise spoiled, not even on the public page.
+  const view = isOwner ? ownerView(loaded) : "full";
+  const wishlist = isOwner ? maskWishlistForOwner(loaded) : loaded;
   const store = await getStore();
-  const supporters = await store.listSupporters(wishlist.items.map((i) => i.id));
+  const supporters = view === "full" ? await store.listSupporters(wishlist.items.map((i) => i.id)) : [];
+  const notes = wishlist.settlement ? movedNotes(wishlist.settlement) : {};
+  const theme = getTheme(wishlist.theme);
 
   const items: PublicItem[] = wishlist.items.map((i) => {
     const own = supporters.filter((s) => s.wishlistItemId === i.id);
@@ -72,6 +80,7 @@ export default async function PublicWishlistPage({ params, searchParams }: PageP
       ...i,
       segments: own.map((s) => s.amountCents).reverse(),
       supporters: own.slice(0, 5).map((s) => ({ id: s.id, name: s.name })),
+      movedNote: notes[i.id] ?? null,
     };
   });
 
@@ -98,21 +107,25 @@ export default async function PublicWishlistPage({ params, searchParams }: PageP
       {isOwner && (
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <p className="rounded-2xl bg-lavender px-4 py-3 text-sm font-medium text-burgundy">
-            This is how friends see your wishlist{wishlist.visibility === "private" ? " (it’s private now, so only you can open it)" : ""}.
+            {view === "full"
+              ? `This is how friends see your wishlist${wishlist.visibility === "private" ? " (it’s private now, so only you can open it)" : ""}.`
+              : view === "hidden"
+                ? "Surprise mode is on 🤫 Friends see the progress, you’ll see it all on the big day."
+                : "Half-open mode: you see which wishes are complete, not who chipped in or how much."}
           </p>
         </div>
       )}
 
       <main className="mx-auto max-w-6xl px-5 pb-24 sm:px-8">
         {/* Hero */}
-        <section className="pt-8 pb-10 sm:pt-12">
+        <section className={cn("pt-8 pb-10 sm:pt-12", theme.id !== "classic" && cn("-mx-5 mt-4 px-5 sm:mx-0 sm:rounded-[32px] sm:px-10", theme.heroClass))}>
           {wishlist.coverImageUrl && (
             <div className="relative -mx-5 mb-8 h-40 overflow-hidden sm:mx-0 sm:h-64 sm:rounded-[32px]">
               <ProductImage src={wishlist.coverImageUrl} alt="" className="absolute inset-0 bg-butter" />
             </div>
           )}
           <div className={cn("flex items-center gap-4", wishlist.coverImageUrl && "-mt-20 sm:-mt-24")}>
-            <Avatar name={wishlist.owner.displayName} src={wishlist.owner.avatarUrl} className="relative size-[72px] text-xl ring-[3px] ring-ink ring-offset-4 ring-offset-cream" />
+            <Avatar name={wishlist.owner.displayName} src={wishlist.owner.avatarUrl} className={cn("relative size-[72px] text-xl ring-[3px] ring-offset-4", theme.id === "wedding" ? "ring-butter ring-offset-burgundy" : "ring-ink ring-offset-cream")} />
           </div>
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <span className={cn("rounded-chip px-3 py-1 text-xs font-bold", style.bg, style.fg)}>{style.emoji} {occasionLabel(wishlist.occasionId)}</span>
@@ -122,24 +135,41 @@ export default async function PublicWishlistPage({ params, searchParams }: PageP
               </span>
             )}
           </div>
-          <p className="mt-4 text-sm font-bold tracking-widest text-mute uppercase">{wishlist.owner.displayName}</p>
+          <p className={cn("mt-4 text-sm font-bold tracking-widest uppercase", theme.id === "wedding" ? "text-cream/70" : "text-mute")}>{wishlist.owner.displayName}</p>
           <h1 className="mt-1 max-w-4xl font-display text-[clamp(2.25rem,6vw,4.5rem)] leading-[0.98] font-black tracking-[-0.04em]">{wishlist.title}</h1>
-          {wishlist.description && <p className="mt-5 max-w-2xl text-lg text-ink/75">{wishlist.description}</p>}
+          <p className={cn("mt-3 font-display text-lg font-bold", theme.id === "wedding" ? "text-butter" : "text-tomato")}>{theme.tagline(firstName)}</p>
+          {wishlist.description && <p className={cn("mt-4 max-w-2xl text-lg", theme.id === "wedding" ? "text-cream/85" : "text-ink/75")}>{wishlist.description}</p>}
 
           <dl className="mt-8 flex gap-8 sm:gap-12">
-            {[
-              [String(wishlist.items.length), wishlist.items.length === 1 ? "wish" : "wishes"],
-              [String(friends), friends === 1 ? "friend chipped in" : "friends chipped in"],
-              [formatMoney(raised), "raised together"],
-            ].map(([v, l]) => (
+            {(view === "full"
+              ? [
+                  [String(wishlist.items.length), wishlist.items.length === 1 ? "wish" : "wishes"],
+                  [String(friends), friends === 1 ? "friend chipped in" : "friends chipped in"],
+                  [formatMoney(raised), "raised together"],
+                ]
+              : [[String(wishlist.items.length), wishlist.items.length === 1 ? "wish" : "wishes"]]
+            ).map(([v, l]) => (
               <div key={l}>
                 <dt className="sr-only">{l}</dt>
                 <dd className="font-display text-2xl font-black tracking-tight tabular sm:text-3xl">{v}</dd>
-                <dd className="text-xs font-semibold text-mute sm:text-sm">{l}</dd>
+                <dd className={cn("text-xs font-semibold sm:text-sm", theme.id === "wedding" ? "text-cream/70" : "text-mute")}>{l}</dd>
               </div>
             ))}
           </dl>
         </section>
+
+        {wishlist.thankYouMessage && (
+          <section className="mb-10 rounded-[32px] bg-tomato p-7 text-cream sm:p-10">
+            <p className="text-xs font-bold tracking-widest uppercase opacity-80">A thank-you from {firstName}</p>
+            <blockquote className="mt-3 font-display text-2xl leading-snug font-bold sm:text-3xl">“{wishlist.thankYouMessage}”</blockquote>
+          </section>
+        )}
+
+        {wishlist.settledAt && (
+          <p className="mb-6 rounded-2xl bg-butter px-4 py-3 text-sm font-semibold">
+            🎉 Gift day has happened{wishlist.settlement?.bought.length ? `: ${wishlist.settlement.bought.length} ${wishlist.settlement.bought.length === 1 ? "wish" : "wishes"} came true` : ""}. Chipping in is closed. Thank you, everyone!
+          </p>
+        )}
 
         <hr className="border-t-2 border-ink" />
 
@@ -153,6 +183,10 @@ export default async function PublicWishlistPage({ params, searchParams }: PageP
           shareUrl={`${await requestOrigin()}/w/${wishlist.slug}`}
           wishlistTitle={wishlist.title}
           returnedPaymentId={paidId}
+          closed={!!wishlist.settledAt}
+          hideProgress={view === "hidden"}
+          giftDateLabel={wishlist.eventDate ? formatDate(wishlist.eventDate, { day: "numeric", month: "long" }) : null}
+          shortfallNote={shortfallNoteForGivers(wishlist.shortfallRule, firstName)}
         />
 
         {/* Messages */}

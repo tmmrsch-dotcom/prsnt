@@ -17,6 +17,8 @@ import { ContributeModal } from "./contribute-modal";
 export type PublicItem = ItemWithProduct & {
   segments: number[];
   supporters: { id: string; name: string | null }[];
+  /** After gift day: where this wish's money went, if it moved. */
+  movedNote?: string | null;
 };
 
 export function PublicWishlist({
@@ -29,6 +31,10 @@ export function PublicWishlist({
   shareUrl,
   wishlistTitle,
   returnedPaymentId,
+  closed = false,
+  hideProgress = false,
+  giftDateLabel,
+  shortfallNote,
 }: {
   items: PublicItem[];
   ownerFirstName: string;
@@ -39,6 +45,12 @@ export function PublicWishlist({
   shareUrl: string;
   wishlistTitle: string;
   returnedPaymentId?: string;
+  /** Gift day has passed: no more chipping in. */
+  closed?: boolean;
+  /** The recipient is looking at a surprise list: show no progress at all. */
+  hideProgress?: boolean;
+  giftDateLabel: string | null;
+  shortfallNote: string;
 }) {
   const [active, setActive] = useState<PublicItem | null>(null);
   const [opening, setOpening] = useState(0);
@@ -60,7 +72,13 @@ export function PublicWishlist({
       <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item, i) => (
           <li key={item.id}>
-            <ProductCard item={item} sticker={sticker(item, i, items)} onChipIn={() => { setActive(item); setOpening((n) => n + 1); }} isOwner={isOwner} />
+            <ProductCard
+              item={item}
+              sticker={hideProgress || closed ? null : sticker(item, i, items)}
+              onChipIn={() => { setActive(item); setOpening((n) => n + 1); }}
+              canChipIn={!isOwner && !closed}
+              hideProgress={hideProgress}
+            />
           </li>
         ))}
       </ul>
@@ -74,6 +92,8 @@ export function PublicWishlist({
         viewerName={viewerName}
         shareUrl={shareUrl}
         wishlistTitle={wishlistTitle}
+        giftDateLabel={giftDateLabel}
+        shortfallNote={shortfallNote}
       />
     </>
   );
@@ -91,12 +111,12 @@ function sticker(item: PublicItem, index: number, all: PublicItem[]): Sticker | 
   return null;
 }
 
-function ProductCard({ item, sticker, onChipIn, isOwner }: { item: PublicItem; sticker: Sticker | null; onChipIn: () => void; isOwner: boolean }) {
-  const done = item.fundedCents >= item.targetCents;
+function ProductCard({ item, sticker, onChipIn, canChipIn, hideProgress }: { item: PublicItem; sticker: Sticker | null; onChipIn: () => void; canChipIn: boolean; hideProgress: boolean }) {
+  const done = item.fundedCents >= item.targetCents && !hideProgress;
   const stickerTone = sticker?.tone === "tomato" ? "bg-tomato text-white" : sticker?.tone === "butter" ? "bg-butter text-ink" : "bg-ink text-butter";
   return (
     <article className={cn("group relative flex h-full flex-col rounded-card border-2 p-3 transition duration-300 ease-[var(--ease-spring)] hover:-translate-y-1 hover:shadow-lift", done ? "border-cobalt bg-cobalt text-cream" : "border-oat bg-white")}>
-      <button onClick={onChipIn} disabled={done} className="relative block overflow-hidden rounded-2xl text-left" aria-label={`View ${item.product.title}`}>
+      <button onClick={onChipIn} disabled={done || !canChipIn} className="relative block overflow-hidden rounded-2xl text-left" aria-label={`View ${item.product.title}`}>
         <ProductImage src={item.product.imageUrl} alt={item.product.title} className="aspect-[4/3] bg-butter" imgClassName="transition duration-700 group-hover:scale-[1.04]" />
       </button>
       {sticker && <span className={cn("absolute top-5 left-5 -rotate-4 rounded-chip px-3 py-1 text-xs font-bold shadow-soft", stickerTone)}>{sticker.label}</span>}
@@ -112,6 +132,11 @@ function ProductCard({ item, sticker, onChipIn, isOwner }: { item: PublicItem; s
         </a>
         {item.note && <p className={cn("mt-3 rounded-2xl rounded-tl-sm px-3 py-2 text-sm", done ? "bg-white/10" : "bg-cream")}>“{item.note}”</p>}
 
+        {item.movedNote && <p className="mt-3 rounded-2xl bg-lavender px-3 py-2 text-sm font-medium text-burgundy">{item.movedNote}</p>}
+
+        {hideProgress ? (
+          <p className="mt-auto rounded-2xl bg-cream px-4 py-3 pt-3 text-sm font-semibold">🤫 It’s a surprise. You’ll see everything on the big day.</p>
+        ) : (
         <div className="mt-auto pt-5">
           <ChipProgress fundedCents={item.fundedCents} targetCents={item.targetCents} contributors={item.contributorCount} segments={item.segments} tone={done ? "dark" : "light"} />
           <div className="mt-2.5 flex items-baseline justify-between text-sm tabular">
@@ -138,12 +163,13 @@ function ProductCard({ item, sticker, onChipIn, isOwner }: { item: PublicItem; s
                   : `${item.contributorCount} chipped in · ${fundedPercent(item)}%`}
             </span>
           </div>
-          {!done && !isOwner && (
+          {!done && canChipIn && (
             <button onClick={onChipIn} className="mt-4 h-12 w-full rounded-chip bg-tomato px-5 font-display text-[15px] font-bold text-white transition hover:bg-[#D6301C] active:scale-[0.98]">
               Chip in
             </button>
           )}
         </div>
+        )}
       </div>
     </article>
   );

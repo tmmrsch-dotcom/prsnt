@@ -24,7 +24,20 @@ import { cn } from "@/lib/cn";
 
 const VIS = { public: { icon: Globe, label: "Public" }, link: { icon: Link2, label: "Anyone with the link" }, private: { icon: Lock, label: "Private" } };
 
-export function WishlistEditor({ wishlist, shareUrl, justCreated }: { wishlist: WishlistWithItems; shareUrl: string; justCreated: boolean }) {
+export function WishlistEditor({
+  wishlist,
+  shareUrl,
+  justCreated,
+  hidden = false,
+  giftDay,
+}: {
+  wishlist: WishlistWithItems;
+  shareUrl: string;
+  justCreated: boolean;
+  /** Surprise mode: show no progress at all. */
+  hidden?: boolean;
+  giftDay?: React.ReactNode;
+}) {
   const [adding, setAdding] = useState(justCreated);
   const [addKey, setAddKey] = useState(0);
   const [editing, setEditing] = useState<ItemWithProduct | null>(null);
@@ -93,7 +106,7 @@ export function WishlistEditor({ wishlist, shareUrl, justCreated }: { wishlist: 
             <h2 className="font-display text-2xl font-bold">Wishes</h2>
             {wishlist.items.length > 0 && (
               <p className="text-sm text-mute tabular">
-                {formatMoney(totals.raised)} raised of {formatMoney(totals.target)}
+                {hidden ? "🤫 Surprise mode: you’ll see the progress on the big day." : `${formatMoney(totals.raised)} raised of ${formatMoney(totals.target)}`}
               </p>
             )}
           </div>
@@ -115,13 +128,15 @@ export function WishlistEditor({ wishlist, shareUrl, justCreated }: { wishlist: 
             <AnimatePresence initial={false}>
               {wishlist.items.map((item) => (
                 <motion.li key={item.id} id={`item-${item.id}`} layout initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }}>
-                  <OwnerItemCard item={item} onEdit={() => setEditing(item)} />
+                  <OwnerItemCard item={item} onEdit={() => setEditing(item)} hidden={hidden} />
                 </motion.li>
               ))}
             </AnimatePresence>
           </ul>
         )}
       </section>
+
+      {giftDay}
 
       {/* Modals */}
       <Modal open={adding} onClose={closeAdd} label="Add a wish">
@@ -153,7 +168,7 @@ export function WishlistEditor({ wishlist, shareUrl, justCreated }: { wishlist: 
             ) : (
               <div className="rounded-2xl bg-tomato/10 p-4">
                 <p className="text-sm font-semibold">Delete “{wishlist.title}” and all its wishes?</p>
-                {totals.raised > 0 && <p className="mt-1 text-sm text-ink/70">People already contributed {formatMoney(totals.raised)}. In demo mode this is removed too.</p>}
+                {totals.raised > 0 && !hidden && <p className="mt-1 text-sm text-ink/70">People already contributed {formatMoney(totals.raised)}. In demo mode this is removed too.</p>}
                 <div className="mt-3 flex gap-2">
                   <Button size="sm" loading={deleting} onClick={() => startDelete(() => deleteWishlistAction(wishlist.id))}>Yes, delete</Button>
                   <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>Cancel</Button>
@@ -167,7 +182,7 @@ export function WishlistEditor({ wishlist, shareUrl, justCreated }: { wishlist: 
   );
 }
 
-function OwnerItemCard({ item, onEdit }: { item: ItemWithProduct; onEdit: () => void }) {
+function OwnerItemCard({ item, onEdit, hidden }: { item: ItemWithProduct; onEdit: () => void; hidden: boolean }) {
   const [menu, setMenu] = useState(false);
   const [removing, startRemove] = useTransition();
   const toast = useToast();
@@ -203,13 +218,17 @@ function OwnerItemCard({ item, onEdit }: { item: ItemWithProduct; onEdit: () => 
           <p className="font-display font-black tabular">{formatMoney(item.targetCents)}</p>
         </div>
         <p className={cn("text-sm", done ? "text-cream/70" : "text-mute")}>{item.merchant?.name ?? "Webshop"}</p>
-        <div className="mt-auto pt-4">
-          <ChipProgress fundedCents={item.fundedCents} targetCents={item.targetCents} contributors={item.contributorCount} tone={done ? "dark" : "light"} />
-          <p className="mt-2 flex justify-between text-sm tabular">
-            <span><b className="font-display font-black">{formatMoney(item.fundedCents)}</b> raised</span>
-            <span className={done ? "text-butter" : "text-mute"}>{done ? `${item.contributorCount} people` : `${formatMoney(remainingCents(item))} to go`}</span>
-          </p>
-        </div>
+        {hidden ? (
+          <p className="mt-auto pt-4 text-sm font-semibold text-mute">🤫 It’s a surprise</p>
+        ) : (
+          <div className="mt-auto pt-4">
+            <ChipProgress fundedCents={item.fundedCents} targetCents={item.targetCents} contributors={item.contributorCount} tone={done ? "dark" : "light"} />
+            <p className="mt-2 flex justify-between text-sm tabular">
+              <span>{item.contributorCount > 0 || item.fundedCents === 0 ? <><b className="font-display font-black">{formatMoney(item.fundedCents)}</b> raised</> : "Complete"}</span>
+              <span className={done ? "text-butter" : "text-mute"}>{done ? (item.contributorCount > 0 ? `${item.contributorCount} people` : "") : `${formatMoney(remainingCents(item))} to go`}</span>
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

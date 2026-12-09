@@ -72,6 +72,12 @@ export const wishlistSchema = z.object({
     .refine((v) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v), "Pick a date."),
   coverImageUrl: optionalImageUrl,
   visibility: z.enum(["public", "link", "private"]),
+  surpriseMode: z.enum(["surprise", "peek", "open"]).default("surprise"),
+  shortfallRule: z.enum(["cheaper_wish", "gift_card", "top_up", "refund"]).default("cheaper_wish"),
+  leftoverRule: z.enum(["next_wish", "gift_card", "charity"]).default("next_wish"),
+  theme: z.enum(["classic", "birthday", "baby", "wedding"]).default("classic"),
+  giftWrap: z.boolean().default(false),
+  delivery: z.enum(["self", "on_date"]).default("self"),
 });
 
 export const priceSchema = z
@@ -111,7 +117,10 @@ export const contributionSchema = z.object({
   name: optionalText(60),
   message: optionalText(500),
   anonymous: z.boolean(),
+  tipCents: z.coerce.number().int().min(0).max(500, "The tip is at most €5.").default(0),
 });
+
+export const thankYouSchema = z.string().trim().min(1, "Write a few words.").max(600, "Keep it under 600 characters.");
 
 /** Flatten zod errors into { field: message }. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {

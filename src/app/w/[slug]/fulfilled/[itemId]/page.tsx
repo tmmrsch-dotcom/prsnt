@@ -6,6 +6,7 @@ import { getStore } from "@/lib/data";
 import { getPurchaseProvider } from "@/lib/purchasing";
 import { Logo } from "@/components/brand/logo";
 import { Celebration } from "@/components/public/celebration";
+import { ownerView } from "@/lib/surprise";
 
 export const metadata: Metadata = { title: "Wish come true!" };
 
@@ -21,9 +22,12 @@ export default async function FulfilledPage({ params, searchParams }: PageProps<
   const item = wishlist.items.find((i) => i.id === itemId);
   if (!item) notFound();
   if (item.fundedCents < item.targetCents) redirect(`/w/${slug}`);
+  // Surprise mode: the recipient only sees this page once gift day reveals it (or in half-open mode, without names).
+  const view = isOwner ? ownerView(wishlist) : "full";
+  if (view === "hidden") redirect(`/w/${slug}`);
 
-  const supporters = await store.listSupporters([item.id]);
-  const plan = await getPurchaseProvider().plan(item);
+  const supporters = view === "full" ? await store.listSupporters([item.id]) : [];
+  const plan = await getPurchaseProvider().plan(item, wishlist);
   const firstName = wishlist.owner.displayName.split(/\s|&/)[0] || wishlist.owner.displayName;
 
   return (

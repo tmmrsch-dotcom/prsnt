@@ -29,6 +29,9 @@ export const stripePaymentProvider: PaymentProvider = {
             product_data: { name: `Contribution: ${itemTitle}`, description: `A gift for ${recipientName} via PRSNT` },
           },
         },
+        ...(contribution.tipCents > 0
+          ? [{ quantity: 1, price_data: { currency: contribution.currency.toLowerCase(), unit_amount: contribution.tipCents, product_data: { name: "Tip for PRSNT", description: "Voluntary. Thank you!" } } }]
+          : []),
       ],
       metadata: { contribution_id: contribution.id },
       payment_intent_data: { metadata: { contribution_id: contribution.id } },

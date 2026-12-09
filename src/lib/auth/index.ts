@@ -64,6 +64,8 @@ export async function signUp(email: string, password: string, displayName: strin
       displayName,
       avatarUrl: null,
       bio: null,
+      payoutVerifiedAt: null,
+      payoutAccountId: null,
       onboardedAt: null,
       createdAt: new Date().toISOString(),
     });

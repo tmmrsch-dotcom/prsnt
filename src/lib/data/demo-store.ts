@@ -14,6 +14,7 @@ import type {
   Product,
   Profile,
   ProfileInput,
+  Settlement,
   Supporter,
   Wishlist,
   WishlistInput,
@@ -24,6 +25,7 @@ import type {
 import { OCCASIONS } from "../occasions";
 import { merchantFromUrl } from "../products/merchants";
 import { buildSeed } from "./demo-seed";
+import { presentItem, wishlistDefaults } from "./defaults";
 
 /**
  * DEMO BACKEND — a JSON file database in ./.data/db.json.
@@ -59,13 +61,23 @@ const DB_FILE = path.join(DATA_DIR, "db.json");
 // Serialise writes inside this process.
 const g = globalThis as unknown as { __prsntLock?: Promise<unknown> };
 
+function upgrade(db: DemoDb): DemoDb {
+  db.wishlists = db.wishlists.map((w) => ({ ...w, ...wishlistDefaults(w) }));
+  for (const c of db.contributions) c.tipCents ??= 0;
+  for (const p of db.profiles) {
+    p.payoutVerifiedAt ??= null;
+    p.payoutAccountId ??= null;
+  }
+  return db;
+}
+
 async function load(): Promise<DemoDb> {
   try {
     const raw = await fs.readFile(DB_FILE, "utf8");
-    return JSON.parse(raw) as DemoDb;
+    return upgrade(JSON.parse(raw) as DemoDb);
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
-    const seeded = buildSeed();
+    const seeded = upgrade(buildSeed());
     await save(seeded);
     return seeded;
   }
@@ -101,14 +113,15 @@ function notFound(what: string): never {
   throw new Error(`${what} not found`);
 }
 
-function hydrateItem(db: DemoDb, item: WishlistItem): ItemWithProduct {
+function hydrateItem(db: DemoDb, raw: WishlistItem): ItemWithProduct {
+  const item = presentItem(raw);
   const product = db.products.find((p) => p.id === item.productId) ?? notFound("Product");
   const merchant = product.merchantId ? db.merchants.find((m) => m.id === product.merchantId) ?? null : null;
   return { ...item, product, merchant };
 }
 
 function summarise(db: DemoDb, w: Wishlist): WishlistSummary {
-  const items = db.items.filter((i) => i.wishlistId === w.id && i.status !== "archived");
+  const items = db.items.filter((i) => i.wishlistId === w.id && i.status !== "archived").map(presentItem);
   return {
     ...w,
     itemCount: items.length,
@@ -162,7 +175,7 @@ function recomputeFunding(db: DemoDb, itemId: string, newlyConfirmed?: Contribut
     });
   }
 
-  if (item.fundedCents >= item.targetCents && wasOpen) {
+  if (item.fundedCents >= item.targetCents && wasOpen && !wishlist.settledAt) {
     item.status = "funded";
     item.fundedAt = now();
     db.notifications.push({
@@ -201,6 +214,10 @@ export class DemoStore implements DataStore {
       if (input.avatarUrl !== undefined) p.avatarUrl = input.avatarUrl;
       if (input.bio !== undefined) p.bio = input.bio;
       if (input.onboarded && !p.onboardedAt) p.onboardedAt = now();
+      if (input.payoutVerified !== undefined) {
+        p.payoutVerifiedAt = input.payoutVerified ? now() : null;
+        p.payoutAccountId = input.payoutVerified ? `org_demo_${p.id.slice(0, 8)}` : null;
+      }
       return { ...p };
     });
   }
@@ -246,9 +263,13 @@ export class DemoStore implements DataStore {
     };
   }
 
+  async getWishlistForGiftDay(id: string) {
+    return this.getWishlistWithItems({ id });
+  }
+
   async createWishlist(ownerId: string, slug: string, input: WishlistInput) {
     return mutateDb((db) => {
-      const w: Wishlist = { id: randomUUID(), ownerId, slug, ...input, createdAt: now(), updatedAt: now() };
+      const w: Wishlist = { id: randomUUID(), ownerId, slug, ...wishlistDefaults({}), ...input, createdAt: now(), updatedAt: now() };
       db.wishlists.push(w);
       return w;
     });
@@ -273,6 +294,56 @@ export class DemoStore implements DataStore {
 
   async isSlugAvailable(slug: string) {
     return !(await readDb()).wishlists.some((w) => w.slug === slug);
+  }
+
+  async settleWishlist(id: string, settlement: Settlement) {
+    return mutateDb((db) => {
+      const w = db.wishlists.find((x) => x.id === id) ?? notFound("Wishlist");
+      if (w.settledAt) return { ...w };
+      const at = now();
+      // Bought wishes, and wishes the recipient tops up themselves, are complete.
+      for (const b of [...settlement.bought, ...settlement.topUps]) {
+        const item = db.items.find((i) => i.id === b.itemId);
+        if (item && item.status === "open") Object.assign(item, { status: "funded", fundedAt: at });
+      }
+      for (const r of settlement.refunds) {
+        for (const c of db.contributions) if (c.wishlistItemId === r.itemId && c.status === "succeeded") c.status = "refunded";
+        recomputeFunding(db, r.itemId);
+      }
+      Object.assign(w, { settledAt: at, settlement, creditCents: settlement.creditCents, updatedAt: at });
+      db.notifications.push({
+        id: randomUUID(),
+        userId: w.ownerId,
+        type: "gift_day",
+        title: `It’s gift day for “${w.title}”!`,
+        body: null,
+        data: { wishlistSlug: w.slug, wishlistId: w.id },
+        readAt: null,
+        createdAt: at,
+      });
+      return { ...w };
+    });
+  }
+
+  async reopenWishlist(id: string) {
+    return mutateDb((db) => {
+      const w = db.wishlists.find((x) => x.id === id) ?? notFound("Wishlist");
+      Object.assign(w, { settledAt: null, settlement: null, thankYouMessage: null, updatedAt: now() });
+      return { ...w };
+    });
+  }
+
+  async listWishlistsDueForGiftDay(today: string) {
+    return (await readDb()).wishlists.filter((w) => !w.settledAt && w.eventDate && w.eventDate <= today);
+  }
+
+  async setThankYou(id: string, message: string) {
+    return mutateDb((db) => {
+      const w = db.wishlists.find((x) => x.id === id) ?? notFound("Wishlist");
+      w.thankYouMessage = message;
+      w.updatedAt = now();
+      return { ...w };
+    });
   }
 
   async getItem(id: string) {

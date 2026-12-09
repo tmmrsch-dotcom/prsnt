@@ -29,3 +29,8 @@ export function timeAgo(iso: string): string {
   if (d < 30) return `${d}d ago`;
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(iso));
 }
+
+/** Today as YYYY-MM-DD in Dutch time, so gift day starts at midnight in the Netherlands. */
+export function todayISO(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}

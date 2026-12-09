@@ -1,4 +1,5 @@
 import "server-only";
+import { presentItem } from "./defaults";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DataStore } from "./store";
 import type {
@@ -11,6 +12,7 @@ import type {
   Product,
   Profile,
   ProfileInput,
+  Settlement,
   Supporter,
   Wishlist,
   WishlistInput,
@@ -40,6 +42,8 @@ const toProfile = (r: Row): Profile => ({
   avatarUrl: r.avatar_url,
   bio: r.bio,
   onboardedAt: r.onboarded_at,
+  payoutVerifiedAt: r.payout_verified_at ?? null,
+  payoutAccountId: r.payout_account_id ?? null,
   createdAt: r.created_at,
 });
 const toMerchant = (r: Row): Merchant => ({ id: r.id, name: r.name, domain: r.domain, isPartner: r.is_partner });
@@ -65,10 +69,20 @@ const toWishlist = (r: Row): Wishlist => ({
   eventDate: r.event_date,
   coverImageUrl: r.cover_image_url,
   visibility: r.visibility,
+  surpriseMode: r.surprise_mode,
+  shortfallRule: r.shortfall_rule,
+  leftoverRule: r.leftover_rule,
+  theme: r.theme,
+  giftWrap: r.gift_wrap,
+  delivery: r.delivery,
+  creditCents: r.credit_cents,
+  settledAt: r.settled_at,
+  settlement: r.settlement,
+  thankYouMessage: r.thank_you_message,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
-const toItem = (r: Row): WishlistItem => ({
+const toItem = (r: Row): WishlistItem => presentItem({
   id: r.id,
   wishlistId: r.wishlist_id,
   productId: r.product_id,
@@ -81,7 +95,7 @@ const toItem = (r: Row): WishlistItem => ({
   status: r.status,
   fundedAt: r.funded_at,
   createdAt: r.created_at,
-});
+} as WishlistItem);
 const toItemWithProduct = (r: Row): ItemWithProduct => ({
   ...toItem(r),
   product: toProduct(r.product),
@@ -95,6 +109,7 @@ const toContribution = (r: Row): Contribution => ({
   message: r.message,
   isAnonymous: r.is_anonymous,
   amountCents: r.amount_cents,
+  tipCents: r.tip_cents ?? 0,
   currency: r.currency,
   status: r.status,
   paymentProvider: r.payment_provider,
@@ -127,6 +142,12 @@ const wishlistColumns = (input: WishlistInput) => ({
   event_date: input.eventDate,
   cover_image_url: input.coverImageUrl,
   visibility: input.visibility,
+  surprise_mode: input.surpriseMode,
+  shortfall_rule: input.shortfallRule,
+  leftover_rule: input.leftoverRule,
+  theme: input.theme,
+  gift_wrap: input.giftWrap,
+  delivery: input.delivery,
 });
 
 export class SupabaseStore implements DataStore {
@@ -162,6 +183,10 @@ export class SupabaseStore implements DataStore {
     if (input.avatarUrl !== undefined) patch.avatar_url = input.avatarUrl;
     if (input.bio !== undefined) patch.bio = input.bio;
     if (input.onboarded) patch.onboarded_at = new Date().toISOString();
+    if (input.payoutVerified !== undefined) {
+      // Server-owned column (see 0002): written with the service role after payout onboarding.
+      check(await this.admin.from("profiles").update({ payout_verified_at: input.payoutVerified ? new Date().toISOString() : null }).eq("id", id));
+    }
     return toProfile(check(await this.db.from("profiles").update(patch).eq("id", id).select().single()));
   }
 
@@ -176,7 +201,10 @@ export class SupabaseStore implements DataStore {
   // ---- Wishlists ---------------------------------------------------------
   private async summaries(query: Row[]): Promise<WishlistSummary[]> {
     return query.map((w) => {
-      const items = ((w.items ?? []) as Row[]).filter((i) => i.status !== "archived");
+      const items = ((w.items ?? []) as Row[])
+        .filter((i) => i.status !== "archived")
+        // A wish bought on gift day with pooled money counts as complete.
+        .map((i) => (i.status !== "open" ? { ...i, funded_cents: Math.max(i.funded_cents, i.target_cents) } : i));
       return {
         ...toWishlist(w),
         itemCount: items.length,
@@ -210,7 +238,14 @@ export class SupabaseStore implements DataStore {
     return r ? toWishlist(r) : null;
   }
   async getWishlistWithItems(by: { id: string } | { slug: string }): Promise<WishlistWithItems | null> {
-    let q = this.db.from("wishlists").select(`*, owner:profiles(*), occasion:occasions(id,label), items:wishlist_items(${ITEM_SELECT})`);
+    return this.fetchWishlist(this.db, by);
+  }
+  /** Gift day runs without a signed-in user (cron), so it reads with the service role. */
+  async getWishlistForGiftDay(id: string) {
+    return this.fetchWishlist(this.admin, { id });
+  }
+  private async fetchWishlist(client: SupabaseClient, by: { id: string } | { slug: string }): Promise<WishlistWithItems | null> {
+    let q = client.from("wishlists").select(`*, owner:profiles(*), occasion:occasions(id,label), items:wishlist_items(${ITEM_SELECT})`);
     q = "id" in by ? q.eq("id", by.id) : q.eq("slug", by.slug);
     const r = check(await q.maybeSingle()) as Row | null;
     if (!r) return null;
@@ -236,6 +271,52 @@ export class SupabaseStore implements DataStore {
     // Items with contributions are protected by RLS; remove those via the admin client.
     check(await this.admin.from("wishlists").delete().eq("id", id));
   }
+  /**
+   * Gift day. Runs with the service role because it moves contribution state;
+   * callers (actions/giftday.ts, /api/cron/gift-day) check ownership or the cron secret first.
+   */
+  async settleWishlist(id: string, settlement: Settlement) {
+    const current = toWishlist(check(await this.admin.from("wishlists").select("*").eq("id", id).single()));
+    if (current.settledAt) return current;
+    const at = new Date().toISOString();
+    const boughtIds = [...settlement.bought, ...settlement.topUps].map((b) => b.itemId);
+    if (boughtIds.length) check(await this.admin.from("wishlist_items").update({ status: "funded", funded_at: at }).in("id", boughtIds).eq("status", "open"));
+    for (const r of settlement.refunds) {
+      check(await this.admin.from("contributions").update({ status: "refunded" }).eq("wishlist_item_id", r.itemId).eq("status", "succeeded"));
+      check(await this.admin.rpc("recompute_item_funding_for", { p_item_id: r.itemId }));
+    }
+    const w = toWishlist(
+      check(
+        await this.admin
+          .from("wishlists")
+          .update({ settled_at: at, settlement, credit_cents: settlement.creditCents })
+          .eq("id", id)
+          .is("settled_at", null)
+          .select()
+          .single(),
+      ),
+    );
+    check(
+      await this.admin.from("notifications").insert({
+        user_id: w.ownerId,
+        type: "gift_day",
+        title: `It’s gift day for “${w.title}”!`,
+        data: { wishlistSlug: w.slug, wishlistId: w.id },
+      }),
+    );
+    return w;
+  }
+  async reopenWishlist(id: string) {
+    // Service role: settled_at is server-owned (see 0002). Callers check ownership first.
+    return toWishlist(check(await this.admin.from("wishlists").update({ settled_at: null, settlement: null, thank_you_message: null }).eq("id", id).select().single()));
+  }
+  async listWishlistsDueForGiftDay(today: string) {
+    return (check(await this.admin.from("wishlists").select("*").is("settled_at", null).lte("event_date", today)) as Row[]).map(toWishlist);
+  }
+  async setThankYou(id: string, message: string) {
+    return toWishlist(check(await this.db.from("wishlists").update({ thank_you_message: message }).eq("id", id).select().single()));
+  }
+
   async isSlugAvailable(slug: string) {
     const { count, error } = await this.admin.from("wishlists").select("id", { count: "exact", head: true }).eq("slug", slug);
     if (error) throw new Error(error.message);
@@ -334,6 +415,7 @@ export class SupabaseStore implements DataStore {
             message: input.message,
             is_anonymous: input.isAnonymous,
             amount_cents: input.amountCents,
+            tip_cents: input.tipCents,
             currency: input.currency,
             payment_provider: input.paymentProvider,
           })

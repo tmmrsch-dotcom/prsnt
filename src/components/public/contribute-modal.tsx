@@ -26,6 +26,8 @@ export function ContributeModal({
   viewerName,
   shareUrl,
   wishlistTitle,
+  giftDateLabel,
+  shortfallNote,
 }: {
   item: PublicItem | null;
   onClose: () => void;
@@ -35,6 +37,10 @@ export function ContributeModal({
   viewerName: string | null;
   shareUrl: string;
   wishlistTitle: string;
+  /** e.g. "12 January". Null for always-on lists. */
+  giftDateLabel: string | null;
+  /** What happens if the wish doesn't fill up, in one sentence. */
+  shortfallNote: string;
 }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>("amount");
@@ -45,6 +51,8 @@ export function ContributeModal({
   const [message, setMessage] = useState("");
   const [anonymous, setAnonymous] = useState(false);
   const [method, setMethod] = useState<Method>("ideal");
+  // Voluntary tip. Off by default: PRSNT never charges a service fee.
+  const [tipCents, setTipCents] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [result, setResult] = useState<{ fundedCents: number; targetCents: number; amountCents: number } | null>(null);
@@ -88,7 +96,7 @@ export function ContributeModal({
     if (!item) return;
     setError(null);
     setStep("processing");
-    const started = await startContributionAction({ itemId: item.id, amountCents, name: name.trim(), message: message.trim(), anonymous });
+    const started = await startContributionAction({ itemId: item.id, amountCents, name: name.trim(), message: message.trim(), anonymous, tipCents });
     if (!started.ok) {
       setError(started.error);
       setFieldErrors(started.fieldErrors ?? {});
@@ -238,18 +246,39 @@ export function ContributeModal({
                   </button>
                 ))}
               </div>
-              {!paymentIsDemo && <p className="mt-2 text-xs text-mute">You’ll finish paying on Stripe’s secure page.</p>}
+              {!paymentIsDemo && <p className="mt-2 text-xs text-mute">You’ll finish paying on our payment partner’s secure page.</p>}
+
+              <div className="mt-6 rounded-2xl bg-butter/60 p-4">
+                <p className="text-sm font-bold">Support PRSNT? <span className="font-normal text-mute">· optional</span></p>
+                <p className="mt-0.5 text-xs text-ink/70">No fees, ever. A small tip keeps PRSNT free for everyone. It never counts toward the gift.</p>
+                <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Tip for PRSNT">
+                  {[0, 100, 200].map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      role="radio"
+                      aria-checked={tipCents === t}
+                      onClick={() => setTipCents(t)}
+                      className={cn("h-10 rounded-chip border-2 text-sm font-bold transition", tipCents === t ? "border-ink bg-ink text-butter" : "border-ink/20 bg-white")}
+                    >
+                      {t === 0 ? "No thanks" : `+${formatMoney(t)}`}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
               <dl className="mt-6 space-y-2 rounded-2xl bg-white p-4 text-sm">
                 <div className="flex justify-between"><dt className="text-mute">Your chip for {item.product.title}</dt><dd className="font-semibold tabular">{formatMoney(amountCents, "EUR", { decimals: "always" })}</dd></div>
                 <div className="flex justify-between"><dt className="text-mute">Service fee</dt><dd className="font-semibold tabular">{formatMoney(0, "EUR", { decimals: "always" })}</dd></div>
-                <div className="flex justify-between border-t border-ink/10 pt-2 text-base"><dt className="font-bold">Total</dt><dd className="font-display font-black tabular">{formatMoney(amountCents, "EUR", { decimals: "always" })}</dd></div>
+                {tipCents > 0 && <div className="flex justify-between"><dt className="text-mute">Tip for PRSNT</dt><dd className="font-semibold tabular">{formatMoney(tipCents, "EUR", { decimals: "always" })}</dd></div>}
+                <div className="flex justify-between border-t border-ink/10 pt-2 text-base"><dt className="font-bold">Total</dt><dd className="font-display font-black tabular">{formatMoney(amountCents + tipCents, "EUR", { decimals: "always" })}</dd></div>
                 <p className="pt-1 text-xs text-mute">From {anonymous ? "Anonymous" : name || "you"}{message ? " · with a message" : ""}</p>
+                <p className="flex items-start gap-1.5 text-xs text-mute"><ShieldCheck className="mt-px size-3.5 shrink-0" /> {giftDateLabel ? `Your money is held safely for ${ownerFirstName} until ${giftDateLabel}.` : `Your money goes safely to ${ownerFirstName} through our payment partner.`} {shortfallNote}</p>
               </dl>
 
               <FormError>{error}</FormError>
               <Button size="lg" className="mt-6 w-full" onClick={pay} loading={step === "processing"}>
-                {step === "processing" ? "Processing…" : paymentIsDemo ? `Pay ${formatMoney(amountCents)} (demo)` : `Continue to pay ${formatMoney(amountCents)}`}
+                {step === "processing" ? "Processing…" : paymentIsDemo ? `Pay ${formatMoney(amountCents + tipCents)} (demo)` : `Continue to pay ${formatMoney(amountCents + tipCents)}`}
               </Button>
               <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-mute">
                 {paymentIsDemo ? <ShieldCheck className="size-3.5" /> : <Lock className="size-3.5" />} PRSNT never stores card details.

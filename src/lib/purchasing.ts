@@ -1,6 +1,7 @@
 import "server-only";
-import type { ItemWithProduct } from "./data/types";
+import type { ItemWithProduct, Wishlist } from "./data/types";
 import { trackingUrlFor } from "./affiliates";
+import { formatDate } from "./dates";
 
 /**
  * PURCHASE & DELIVERY foundation.
@@ -10,28 +11,41 @@ import { trackingUrlFor } from "./affiliates";
  * connected yet, so the MVP uses the SimulatedPurchaseProvider: it shows the
  * steps a real order would take, clearly labelled as simulated.
  */
-export type PurchaseStep = { key: "funded" | "ordered" | "shipped" | "delivered"; label: string; done: boolean };
+export type PurchaseStep = { key: "funded" | "payout" | "ordered" | "wrapped" | "shipped" | "delivered"; label: string; done: boolean };
+
+/** The recipient's delivery wishes, set per wishlist. */
+export type DeliveryPrefs = Pick<Wishlist, "delivery" | "giftWrap" | "eventDate" | "settledAt">;
 
 export interface PurchaseProvider {
   id: "simulated" | "manual" | "retailer_api";
   isSimulated: boolean;
-  plan(item: ItemWithProduct): Promise<{ steps: PurchaseStep[]; checkoutUrl: string }>;
+  plan(item: ItemWithProduct, prefs: DeliveryPrefs): Promise<{ steps: PurchaseStep[]; checkoutUrl: string }>;
 }
 
 export const simulatedPurchaseProvider: PurchaseProvider = {
   id: "simulated",
   isSimulated: true,
-  async plan(item) {
+  async plan(item, prefs) {
     const funded = item.fundedCents >= item.targetCents;
-    return {
-      checkoutUrl: await trackingUrlFor(item.product.url, item.id),
-      steps: [
-        { key: "funded", label: "Fully funded", done: funded },
-        { key: "ordered", label: `Ordered from ${item.merchant?.name ?? "the shop"}`, done: funded },
-        { key: "shipped", label: "On its way", done: false },
-        { key: "delivered", label: "Delivered", done: false },
-      ],
-    };
+    const shop = item.merchant?.name ?? "the shop";
+    const day = prefs.eventDate ? formatDate(prefs.eventDate, { day: "numeric", month: "long" }) : null;
+    const giftDay = !!prefs.settledAt;
+    const steps: PurchaseStep[] =
+      prefs.delivery === "on_date" && day
+        ? [
+            { key: "funded", label: "Fully funded", done: funded },
+            { key: "ordered", label: `Ordered from ${shop}`, done: funded && giftDay },
+            ...(prefs.giftWrap ? [{ key: "wrapped" as const, label: "Gift-wrapped, with everyone’s card", done: false }] : []),
+            { key: "delivered", label: `Delivered on ${day}`, done: false },
+          ]
+        : [
+            { key: "funded", label: "Fully funded", done: funded },
+            { key: "payout", label: day ? `Money ready on ${day}` : "Money on its way", done: giftDay },
+            { key: "ordered", label: `Ordered from ${shop} with one click`, done: false },
+            ...(prefs.giftWrap ? [{ key: "wrapped" as const, label: "Gift-wrapped by our partner", done: false }] : []),
+            { key: "delivered", label: "Delivered", done: false },
+          ];
+    return { checkoutUrl: await trackingUrlFor(item.product.url, item.id), steps };
   },
 };
 

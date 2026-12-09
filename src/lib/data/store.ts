@@ -8,6 +8,7 @@ import type {
   Occasion,
   Profile,
   ProfileInput,
+  Settlement,
   Supporter,
   Wishlist,
   WishlistInput,
@@ -45,6 +46,15 @@ export interface DataStore {
   updateWishlist(id: string, input: WishlistInput): Promise<Wishlist>;
   deleteWishlist(id: string): Promise<void>;
   isSlugAvailable(slug: string): Promise<boolean>;
+  /** Full wishlist for gift day, readable without a signed-in user (cron). Server-only. */
+  getWishlistForGiftDay(id: string): Promise<WishlistWithItems | null>;
+  /** Gift day: apply a plan from lib/settlement.ts. Idempotent: a settled list is left alone. */
+  settleWishlist(id: string, settlement: Settlement): Promise<Wishlist>;
+  /** Start a new round on a settled list (keeps leftover credit). */
+  reopenWishlist(id: string): Promise<Wishlist>;
+  /** Lists whose gift day has come and that aren't settled yet. Server-only (cron). */
+  listWishlistsDueForGiftDay(today: string): Promise<Wishlist[]>;
+  setThankYou(id: string, message: string): Promise<Wishlist>;
 
   // Items & products
   getItem(id: string): Promise<ItemWithProduct | null>;

@@ -78,7 +78,7 @@ export async function deleteItemAction(itemId: string): Promise<{ ok: boolean; e
   const userId = await requireUser();
   const { item, wishlist } = await ownedItem(itemId, userId);
   if (item.fundedCents > 0) {
-    return { ok: false, error: "People already chipped in for this wish, so it can't be removed." };
+    return { ok: false, error: "This wish can't be removed anymore: friends are already chipping in for it. You can still edit it." };
   }
   await (await getStore()).deleteItem(itemId);
   revalidatePath(`/dashboard/wishlists/${wishlist.id}`);

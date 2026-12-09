@@ -4,14 +4,25 @@
 export type Visibility = "public" | "link" | "private";
 export type ItemStatus = "open" | "funded" | "purchasing" | "purchased" | "delivered" | "archived";
 export type ContributionStatus = "pending" | "succeeded" | "failed" | "refunded";
-export type PaymentProviderId = "demo" | "stripe";
+export type PaymentProviderId = "demo" | "stripe" | "mollie";
+
+/** What the recipient sees before gift day. See lib/surprise.ts. */
+export type SurpriseMode = "surprise" | "peek" | "open";
+/** What happens on gift day with money on wishes that didn't fill up. */
+export type ShortfallRule = "cheaper_wish" | "gift_card" | "top_up" | "refund";
+/** What happens with money that's left over after gift day. */
+export type LeftoverRule = "next_wish" | "gift_card" | "charity";
+export type ThemeId = "classic" | "birthday" | "baby" | "wedding";
+export type DeliveryOption = "self" | "on_date";
 export type ProductSource = "manual" | "scraper" | "feed";
 export type NotificationType =
   | "contribution_received"
   | "wish_fulfilled"
   | "price_dropped"
   | "price_increased"
-  | "order_update";
+  | "order_update"
+  | "gift_day"
+  | "thank_you";
 
 export interface Profile {
   id: string;
@@ -19,6 +30,10 @@ export interface Profile {
   displayName: string;
   avatarUrl: string | null;
   bio: string | null;
+  /** Payout identity check (Mollie onboarding). Only asked once money comes in. */
+  payoutVerifiedAt: string | null;
+  /** The recipient's account at the payment provider (Mollie organization id). */
+  payoutAccountId: string | null;
   onboardedAt: string | null;
   createdAt: string;
 }
@@ -58,8 +73,33 @@ export interface Wishlist {
   eventDate: string | null; // YYYY-MM-DD
   coverImageUrl: string | null;
   visibility: Visibility;
+  surpriseMode: SurpriseMode;
+  shortfallRule: ShortfallRule;
+  leftoverRule: LeftoverRule;
+  theme: ThemeId;
+  giftWrap: boolean;
+  delivery: DeliveryOption;
+  /** Money kept on the list for the next wish (leftover rule "next_wish"). */
+  creditCents: number;
+  settledAt: string | null;
+  settlement: Settlement | null;
+  thankYouMessage: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** The result of gift day, stored on the wishlist. Built by lib/settlement.ts. */
+export interface Settlement {
+  bought: { itemId: string; title: string; targetCents: number; fromPoolCents: number }[];
+  topUps: { itemId: string; title: string; missingCents: number }[];
+  /** Partial wishes whose money went into the shared pot. */
+  moved: { itemId: string; title: string; amountCents: number }[];
+  refunds: { itemId: string; title: string; amountCents: number; contributionCount: number }[];
+  giftCardCents: number;
+  charityCents: number;
+  creditCents: number;
+  shortfallRule: ShortfallRule;
+  leftoverRule: LeftoverRule;
 }
 
 export interface WishlistItem {
@@ -85,6 +125,8 @@ export interface Contribution {
   message: string | null;
   isAnonymous: boolean;
   amountCents: number;
+  /** Voluntary tip for PRSNT. Charged on top, never counts toward the wish. */
+  tipCents: number;
   currency: string;
   status: ContributionStatus;
   paymentProvider: PaymentProviderId;
@@ -145,6 +187,12 @@ export interface WishlistInput {
   eventDate: string | null;
   coverImageUrl: string | null;
   visibility: Visibility;
+  surpriseMode: SurpriseMode;
+  shortfallRule: ShortfallRule;
+  leftoverRule: LeftoverRule;
+  theme: ThemeId;
+  giftWrap: boolean;
+  delivery: DeliveryOption;
 }
 
 export interface ItemInput {
@@ -163,6 +211,7 @@ export interface ProfileInput {
   avatarUrl?: string | null;
   bio?: string | null;
   onboarded?: boolean;
+  payoutVerified?: boolean;
 }
 
 export interface NewContribution {
@@ -172,6 +221,7 @@ export interface NewContribution {
   message: string | null;
   isAnonymous: boolean;
   amountCents: number;
+  tipCents: number;
   currency: string;
   paymentProvider: PaymentProviderId;
 }

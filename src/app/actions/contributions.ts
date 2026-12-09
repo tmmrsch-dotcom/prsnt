@@ -20,6 +20,7 @@ export async function startContributionAction(input: {
   name: string;
   message: string;
   anonymous: boolean;
+  tipCents?: number;
 }): Promise<StartContributionResult> {
   const parsed = contributionSchema.safeParse(input);
   if (!parsed.success) {
@@ -36,6 +37,7 @@ export async function startContributionAction(input: {
   if (!wishlist || (wishlist.visibility === "private" && wishlist.ownerId !== viewer?.id)) {
     return { ok: false, error: "This wishlist isn't available." };
   }
+  if (wishlist.settledAt) return { ok: false, error: "Gift day has already happened for this list. Thank you for thinking of them!" };
   if (item.status !== "open") return { ok: false, error: "Good news: this wish is already fully funded!" };
   const remaining = remainingCents(item);
   if (data.amountCents > remaining) {
@@ -57,15 +59,20 @@ export async function startContributionAction(input: {
     message: data.message,
     isAnonymous: data.anonymous,
     amountCents: data.amountCents,
+    tipCents: data.tipCents,
     currency: item.currency,
     paymentProvider: provider.id,
   });
   try {
+    const origin = await requestOrigin();
     const checkout = await provider.startCheckout({
       contribution,
       itemTitle: item.product.title,
       recipientName: wishlist.owner.displayName,
-      returnUrl: `${await requestOrigin()}/w/${wishlist.slug}`,
+      returnUrl: `${origin}/w/${wishlist.slug}`,
+      origin,
+      releaseDate: wishlist.eventDate,
+      recipientAccountId: wishlist.owner.payoutAccountId,
     });
     return { ok: true, checkout, contributionId: contribution.id };
   } catch (err) {
@@ -76,7 +83,7 @@ export async function startContributionAction(input: {
 }
 
 export type ConfirmResult =
-  | { ok: true; fundedCents: number; targetCents: number; contributorCount: number; justFulfilled: boolean; amountCents: number }
+  | { ok: true; fundedCents: number; targetCents: number; contributorCount: number; justFulfilled: boolean; amountCents: number; tipCents: number }
   | { ok: false; error: string };
 
 /**
@@ -108,6 +115,7 @@ export async function confirmDemoPaymentAction(contributionId: string): Promise<
     contributorCount: after.contributorCount,
     justFulfilled: before.status === "open" && after.status === "funded",
     amountCents: c.amountCents,
+    tipCents: c.tipCents,
   };
 }
 

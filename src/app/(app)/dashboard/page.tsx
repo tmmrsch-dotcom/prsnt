@@ -15,6 +15,7 @@ import { daysUntil, formatDate, timeAgo } from "@/lib/dates";
 import { OCCASION_STYLE } from "@/lib/occasions";
 import { cn } from "@/lib/cn";
 import { Flash } from "@/components/app/flash";
+import { maskSummaryForOwner, maskWishlistForOwner, visibleContributions } from "@/lib/surprise";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -26,8 +27,12 @@ function greeting() {
 export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   const profile = await requireProfile();
   const store = await getStore();
-  const [wishlists, contributions] = await Promise.all([store.listWishlistSummaries(profile.id), store.listContributionsForOwner(profile.id, 8)]);
-  const full = await Promise.all(wishlists.map((w) => store.getWishlistWithItems({ id: w.id })));
+  const [rawLists, rawContributions] = await Promise.all([store.listWishlistSummaries(profile.id), store.listContributionsForOwner(profile.id, 30)]);
+  // Surprise mode: hide what the recipient chose not to see yet.
+  const wishlists = rawLists.map(maskSummaryForOwner);
+  const contributions = visibleContributions(rawContributions, rawLists).slice(0, 8);
+  const surprising = wishlists.filter((w) => w.masked !== "full").length;
+  const full = (await Promise.all(wishlists.map((w) => store.getWishlistWithItems({ id: w.id })))).map((w) => (w ? maskWishlistForOwner(w) : null));
   const allItems = full.flatMap((w) => (w ? w.items.map((i) => ({ ...i, wishlistId: w.id, wishlistTitle: w.title })) : []));
   const fulfilled = allItems.filter((i) => i.fundedCents >= i.targetCents);
   const upcoming = wishlists
@@ -47,6 +52,11 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       <section>
         <p className="text-mute">{greeting()},</p>
         <h1 className="font-display text-4xl font-black tracking-tight sm:text-5xl">{profile.displayName.split(" ")[0]}.</h1>
+        {surprising > 0 && (
+          <p className="mt-4 inline-flex rounded-chip bg-lavender px-4 py-2 text-sm font-semibold text-burgundy">
+            🤫 {surprising === 1 ? "1 list is" : `${surprising} lists are`} in surprise mode. Those numbers stay hidden until the big day.
+          </p>
+        )}
         <div className="mt-8 grid grid-cols-3 gap-3 sm:gap-4">
           {[
             { label: "raised for you", value: formatMoney(raised), bg: "bg-butter" },
