@@ -10,7 +10,7 @@ import { formatMoney } from "@/lib/money";
 
 const START_SEGMENTS = [10000, 5000, 2500, 15000, 5000, 5000];
 const START = { funded: 42500, people: 6, segments: START_SEGMENTS };
-const TARGET = 80000;
+const TARGET = 73495;
 const NAMES = ["Sophie", "Daan", "Oma", "Jasper", "Lotte", "Mila", "Bram", "Fleur", "Thijs", "Noor"];
 
 /** Playful, local-only demo of chipping in. Nothing is saved. */
@@ -29,11 +29,11 @@ export function GiveTogether() {
   return (
     <div className="relative rounded-[32px] bg-white p-5 shadow-lift sm:p-7">
       <div className="flex gap-5">
-        <ProductImage src={IMG.chair} alt="Designer lounge chair" className="size-28 shrink-0 rounded-3xl sm:size-36" />
+        <ProductImage src={IMG.chair} alt="Fauteuil met hocker" className="size-28 shrink-0 rounded-3xl sm:size-36" />
         <div className="flex min-w-0 flex-1 flex-col justify-between">
           <div>
-            <p className="text-xs font-bold tracking-widest text-mute uppercase">For Emma · fonQ</p>
-            <p className="mt-1 font-display text-xl leading-tight font-bold sm:text-2xl">Lounge Chair & Ottoman</p>
+            <p className="text-xs font-bold tracking-widest text-mute uppercase">For Emma · bol</p>
+            <p className="mt-1 font-display text-xl leading-tight font-bold sm:text-2xl">Fauteuil met hocker</p>
           </div>
           <p className="font-display text-3xl font-black tabular">{formatMoney(TARGET)}</p>
         </div>

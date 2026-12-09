@@ -206,8 +206,8 @@ export default async function Home() {
             <Reveal className="lg:order-2">
               <p className="text-sm font-bold tracking-widest text-tomato uppercase">Give together</p>
               <h2 className="mt-3 font-display text-4xl leading-[1.02] font-black tracking-tight sm:text-5xl">
-                €800 is a lot. <br />
-                <span className="text-cobalt">€25 from 32 people isn’t.</span>
+                €735 is a lot. <br />
+                <span className="text-cobalt">€25 from 30 people isn’t.</span>
               </h2>
               <p className="mt-5 max-w-lg text-lg text-ink/75">
                 Everyone gives what feels right, and the progress bar fills chip by chip. Each colour is someone who cares. Try it.

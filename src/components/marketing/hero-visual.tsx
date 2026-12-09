@@ -9,9 +9,9 @@ import { IMG } from "@/lib/images";
 import { formatMoney } from "@/lib/money";
 
 const ITEMS = [
-  { title: "Lounge Chair & Ottoman", shop: "fonQ", img: IMG.chair, funded: 42500, target: 80000, people: 6 },
-  { title: "Sony WH-1000XM5", shop: "Coolblue", img: IMG.headphones, funded: 21000, target: 34900, people: 4 },
-  { title: "Instant Film Camera", shop: "bol", img: IMG.camera, funded: 14900, target: 14900, people: 4 },
+  { title: "Fauteuil met hocker", shop: "bol", img: IMG.chair, funded: 42500, target: 73495, people: 6 },
+  { title: "Sony WH-1000XM5", shop: "bol", img: IMG.headphones, funded: 21000, target: 24500, people: 4 },
+  { title: "Fujifilm instax mini 13", shop: "bol", img: IMG.camera, funded: 8300, target: 8300, people: 2 },
 ];
 
 const ease = [0.22, 1, 0.36, 1] as const;

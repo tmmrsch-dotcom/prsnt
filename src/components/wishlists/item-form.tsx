@@ -39,6 +39,7 @@ export function ItemForm({
   const [title, setTitle] = useState(v?.title ?? initial?.product.title ?? "");
   const [price, setPrice] = useState(v?.price ?? (initial ? centsToInput(initial.targetCents) : ""));
   const [recognizing, startRecognize] = useTransition();
+  const [autoTitle, setAutoTitle] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const e = state.fieldErrors ?? {};
   const funded = (initial?.fundedCents ?? 0) > 0;
@@ -54,7 +55,10 @@ export function ItemForm({
       if (r) {
         setUrl(r.url);
         if (r.merchantName && !merchant) setMerchant(r.merchantName);
-        if (r.title && !title) setTitle(r.title);
+        if (r.title && !title) {
+          setTitle(r.title);
+          setAutoTitle(true);
+        }
         if (r.priceCents && !price) setPrice(centsToInput(r.priceCents));
         if (r.imageUrl && !imageUrl) setImageUrl(r.imageUrl);
       }
@@ -101,7 +105,7 @@ export function ItemForm({
       {!expanded ? (
         <div className="rounded-2xl bg-butter/50 p-4 text-sm">
           <p className="flex items-center gap-2 font-bold"><Sparkles className="size-4" /> Works with any webshop</p>
-          <p className="mt-1 text-ink/70">Paste a link and we’ll recognise the shop. You add the name, price and a photo. Automatic product details are coming soon.</p>
+          <p className="mt-1 text-ink/70">Paste a link and we’ll recognise the shop and suggest a name. You add the price and a photo. Automatic prices and photos are coming soon.</p>
           <button type="button" className="mt-2 font-semibold underline" onClick={() => setExpanded(true)}>No link? Add it manually</button>
         </div>
       ) : (
@@ -160,8 +164,8 @@ export function ItemForm({
             />
           </div>
 
-          <Field label="Product name" htmlFor="title" error={e.title}>
-            <Input id="title" name="title" value={title} onChange={(ev) => setTitle(ev.target.value)} placeholder="Sony WH-1000XM5 headphones" invalid={!!e.title} maxLength={160} />
+          <Field label="Product name" htmlFor="title" error={e.title} hint={autoTitle ? "Taken from the link. Make it as short and clear as you like." : undefined}>
+            <Input id="title" name="title" value={title} onChange={(ev) => { setTitle(ev.target.value); setAutoTitle(false); }} placeholder="Sony WH-1000XM5 headphones" invalid={!!e.title} maxLength={160} />
           </Field>
 
           <div className="grid gap-5 sm:grid-cols-2">
