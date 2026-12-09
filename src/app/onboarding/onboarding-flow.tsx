@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { onboardingProfileAction } from "@/app/actions/profile";
 import { createWishlistAction } from "@/app/actions/wishlists";
@@ -34,21 +34,14 @@ function suggestTitle(name: string, occasion: string) {
 }
 
 export function OnboardingFlow({ profile, suggestedUsername, startAt }: { profile: Profile; suggestedUsername: string; startAt: 1 | 2 }) {
-  const [step, setStep] = useState<1 | 2>(startAt);
+  const stepState = startAt;
   const [profileState, profileAction, savingProfile] = useActionState<FormState, FormData>(onboardingProfileAction, {});
   const [listState, listAction, creating] = useActionState<FormState, FormData>(createWishlistAction, {});
   const [name, setName] = useState(profile.displayName);
   const [occasion, setOccasion] = useState("birthday");
-  const [title, setTitle] = useState(suggestTitle(profile.displayName, "birthday"));
-  const [titleTouched, setTitleTouched] = useState(false);
-
-  useEffect(() => {
-    if (profileState.ok) setStep(2);
-  }, [profileState]);
-
-  useEffect(() => {
-    if (!titleTouched) setTitle(suggestTitle(name, occasion));
-  }, [name, occasion, titleTouched]);
+  const [customTitle, setTitle] = useState<string | null>(null);
+  const title = customTitle ?? suggestTitle(name, occasion);
+  const step = profileState.ok ? 2 : stepState;
 
   const pe = profileState.fieldErrors ?? {};
   const le = listState.fieldErrors ?? {};
@@ -86,7 +79,7 @@ export function OnboardingFlow({ profile, suggestedUsername, startAt }: { profil
             <FormError>{listState.error}</FormError>
             <OccasionPicker value={occasion} onChange={setOccasion} />
             <Field label="Wishlist name" htmlFor="title" error={le.title}>
-              <Input id="title" name="title" value={title} onChange={(e) => { setTitle(e.target.value); setTitleTouched(true); }} required invalid={!!le.title} />
+              <Input id="title" name="title" value={title} onChange={(e) => setTitle(e.target.value)} required invalid={!!le.title} />
             </Field>
             {occasion !== "always" && (
               <Field label="When is it?" htmlFor="eventDate" optional error={le.eventDate}>

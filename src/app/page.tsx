@@ -318,7 +318,7 @@ export default async function Home() {
                   <ButtonLink href="/signup" size="lg" variant="butter">
                     Create your wishlist <ArrowRight className="size-5" />
                   </ButtonLink>
-                  <ButtonLink href="/w/emma-turns-30" size="lg" variant="outline" className="border-cream text-cream hover:bg-cream hover:text-tomato">
+                  <ButtonLink href="/w/emma-turns-30" size="lg" variant="outlineLight">
                     See an example
                   </ButtonLink>
                 </div>

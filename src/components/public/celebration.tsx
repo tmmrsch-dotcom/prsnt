@@ -115,9 +115,9 @@ export function Celebration({
               <Share2 className="size-4" /> Share the moment
             </button>
             {isOwner ? (
-              <ButtonLink href="/dashboard" variant="outline" size="lg" className="border-cream text-cream hover:bg-cream hover:text-tomato">Go to my dashboard</ButtonLink>
+              <ButtonLink href="/dashboard" variant="outlineLight" size="lg">Go to my dashboard</ButtonLink>
             ) : (
-              <ButtonLink href={`/w/${wishlistSlug}`} variant="outline" size="lg" className="border-cream text-cream hover:bg-cream hover:text-tomato">See the other wishes</ButtonLink>
+              <ButtonLink href={`/w/${wishlistSlug}`} variant="outlineLight" size="lg">See the other wishes</ButtonLink>
             )}
           </div>
         </div>

@@ -8,6 +8,7 @@ import { paymentMode } from "@/lib/config";
 import { Logo } from "@/components/brand/logo";
 import { ButtonLink } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
+import { ProductImage } from "@/components/product-image";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { PublicWishlist, type PublicItem } from "@/components/public/public-wishlist";
 import { formatMoney } from "@/lib/money";
@@ -107,8 +108,7 @@ export default async function PublicWishlistPage({ params, searchParams }: PageP
         <section className="pt-8 pb-10 sm:pt-12">
           {wishlist.coverImageUrl && (
             <div className="relative -mx-5 mb-8 h-40 overflow-hidden sm:mx-0 sm:h-64 sm:rounded-[32px]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={wishlist.coverImageUrl} alt="" className="absolute inset-0 size-full object-cover" />
+              <ProductImage src={wishlist.coverImageUrl} alt="" className="absolute inset-0 bg-butter" />
             </div>
           )}
           <div className={cn("flex items-center gap-4", wishlist.coverImageUrl && "-mt-20 sm:-mt-24")}>
@@ -161,8 +161,8 @@ export default async function PublicWishlistPage({ params, searchParams }: PageP
             <h2 className="font-display text-2xl font-bold">Love notes for {firstName}</h2>
             <div className="mt-6 columns-1 gap-4 sm:columns-2 lg:columns-3">
               {supporters
-                .filter((s) => s.message)
-                .slice(0, 12)
+                .filter((s, i, all) => s.message && all.findIndex((o) => o.message === s.message) === i)
+                .slice(0, 9)
                 .map((s, i) => (
                   <figure key={s.id} className={cn("mb-4 break-inside-avoid rounded-card p-5", ["bg-white", "bg-butter", "bg-lavender", "bg-white"][i % 4])}>
                     <blockquote className="text-[15px]">“{s.message}”</blockquote>

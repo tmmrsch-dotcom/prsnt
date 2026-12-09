@@ -31,7 +31,8 @@ export function ItemForm({
   const [state, formAction, pending] = useActionState(action, {});
   const v = state.values;
   const [url, setUrl] = useState(v?.url ?? initial?.product.url ?? "");
-  const [expanded, setExpanded] = useState(!!initial);
+  const [expandedState, setExpanded] = useState(!!initial);
+  const expanded = expandedState || !!state.fieldErrors;
   const [merchant, setMerchant] = useState(v?.merchantName ?? initial?.merchant?.name ?? "");
   const [imageUrl, setImageUrl] = useState(v?.imageUrl ?? initial?.product.imageUrl ?? "");
   const [filePreview, setFilePreview] = useState<string | null>(null);
@@ -45,10 +46,6 @@ export function ItemForm({
   useEffect(() => {
     if (state.ok) onSaved();
   }, [state, onSaved]);
-
-  useEffect(() => {
-    if (state.fieldErrors) setExpanded(true);
-  }, [state.fieldErrors]);
 
   const recognize = () => {
     if (!url.trim()) return;

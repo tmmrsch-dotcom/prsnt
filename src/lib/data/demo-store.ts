@@ -50,7 +50,10 @@ export interface DemoDb {
   notifications: AppNotification[];
 }
 
-export const DATA_DIR = path.join(process.cwd(), ".data");
+// Local: ./.data. Serverless hosts (Vercel) only allow writing to /tmp, so the
+// demo there is a throwaway preview: data can reset when instances recycle.
+export const DATA_DIR =
+  process.env.PRSNT_DATA_DIR ?? (process.env.VERCEL ? path.join("/tmp", "prsnt-data") : path.join(process.cwd(), ".data"));
 const DB_FILE = path.join(DATA_DIR, "db.json");
 
 // Serialise writes inside this process.

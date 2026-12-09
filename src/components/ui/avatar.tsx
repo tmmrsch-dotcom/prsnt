@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { cn } from "@/lib/cn";
 
 const COLORS = ["bg-tomato text-white", "bg-cobalt text-white", "bg-butter text-ink", "bg-orange text-ink", "bg-lavender text-burgundy", "bg-burgundy text-cream"];
@@ -17,19 +17,17 @@ export function initials(name: string) {
 }
 
 export function Avatar({ name, src, className }: { name: string; src?: string | null; className?: string }) {
-  const [failed, setFailed] = useState(false);
-  const ref = useRef<HTMLImageElement>(null);
-  useEffect(() => {
-    setFailed(false);
-    const img = ref.current;
-    if (img && img.complete && img.naturalWidth === 0) setFailed(true);
-  }, [src]);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const failed = !!src && failedSrc === src;
+  const ref = (img: HTMLImageElement | null) => {
+    if (img && img.complete && img.naturalWidth === 0 && src) setFailedSrc(src);
+  };
   const showImg = src && !failed;
   return (
     <span className={cn("relative inline-grid size-10 shrink-0 place-items-center overflow-hidden rounded-full text-sm font-bold", !showImg && colorFor(name), className)}>
       {showImg ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img ref={ref} src={src} alt="" onError={() => setFailed(true)} className="absolute inset-0 size-full object-cover" />
+        <img ref={ref} src={src} alt="" onError={() => src && setFailedSrc(src)} className="absolute inset-0 size-full object-cover" />
       ) : (
         <span aria-hidden>{initials(name)}</span>
       )}

@@ -41,6 +41,7 @@ export function PublicWishlist({
   returnedPaymentId?: string;
 }) {
   const [active, setActive] = useState<PublicItem | null>(null);
+  const [opening, setOpening] = useState(0);
   const toast = useToast();
   const router = useRouter();
 
@@ -59,11 +60,12 @@ export function PublicWishlist({
       <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item, i) => (
           <li key={item.id}>
-            <ProductCard item={item} sticker={sticker(item, i, items)} onChipIn={() => setActive(item)} isOwner={isOwner} />
+            <ProductCard item={item} sticker={sticker(item, i, items)} onChipIn={() => { setActive(item); setOpening((n) => n + 1); }} isOwner={isOwner} />
           </li>
         ))}
       </ul>
       <ContributeModal
+        key={opening}
         item={active}
         onClose={() => setActive(null)}
         ownerFirstName={ownerFirstName}

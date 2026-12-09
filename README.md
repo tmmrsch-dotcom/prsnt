@@ -32,3 +32,10 @@ Copy `.env.example` to `.env.local`.
 | Schema + RLS | `supabase/migrations` | |
 
 Brand tokens and logo come from the PRSNT brand kit (`brand/tokens.json`).
+
+## Quick online preview (Vercel)
+
+1. Go to https://vercel.com/new and sign in with GitHub.
+2. Import the `prsnt` repository and click **Deploy**. No settings needed.
+
+Without Supabase, the preview runs in demo mode with temporary storage, so data can reset now and then. Add the Supabase variables for a persistent version.

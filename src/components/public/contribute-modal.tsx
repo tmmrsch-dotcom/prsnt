@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Check, CreditCard, Lock, Share2, ShieldCheck } from "lucide-react";
@@ -38,7 +38,8 @@ export function ContributeModal({
 }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>("amount");
-  const [preset, setPreset] = useState<number | "rest" | "custom">(2500);
+  // State is fresh per opening: the parent remounts this component with a new key.
+  const [preset, setPreset] = useState<number | "rest" | "custom">(() => (item && remainingCents(item) <= 2500 ? "rest" : 2500));
   const [custom, setCustom] = useState("");
   const [name, setName] = useState(viewerName ?? "");
   const [message, setMessage] = useState("");
@@ -49,20 +50,6 @@ export function ContributeModal({
   const [result, setResult] = useState<{ fundedCents: number; targetCents: number; amountCents: number } | null>(null);
 
   const remaining = item ? remainingCents(item) : 0;
-
-  // Reset whenever a new item opens.
-  useEffect(() => {
-    if (!item) return;
-    setStep("amount");
-    const r = remainingCents(item);
-    setPreset(r <= 2500 ? "rest" : 2500);
-    setCustom("");
-    setMessage("");
-    setAnonymous(false);
-    setError(null);
-    setFieldErrors({});
-    setResult(null);
-  }, [item]);
 
   const amountCents = useMemo(() => {
     if (preset === "rest") return remaining;

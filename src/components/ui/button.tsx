@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { Spinner } from "./spinner";
 
-type Variant = "primary" | "dark" | "cobalt" | "outline" | "ghost" | "butter" | "light";
+type Variant = "primary" | "dark" | "cobalt" | "outline" | "outlineLight" | "ghost" | "butter" | "light";
 type Size = "sm" | "md" | "lg";
 
 const base =
@@ -17,6 +17,7 @@ const variants: Record<Variant, string> = {
   cobalt: "bg-cobalt text-white hover:bg-cobalt-dark",
   butter: "bg-butter text-ink hover:brightness-95",
   outline: "border-2 border-ink/90 text-ink hover:bg-ink hover:text-cream",
+  outlineLight: "border-2 border-cream text-cream hover:bg-cream hover:text-tomato",
   ghost: "text-ink hover:bg-ink/5",
   light: "bg-white text-ink shadow-soft hover:shadow-lift",
 };

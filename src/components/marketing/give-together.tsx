@@ -23,7 +23,7 @@ export function GiveTogether() {
     if (done) return;
     const amount = Math.min(cents, TARGET - state.funded);
     setState((s) => ({ funded: s.funded + amount, people: s.people + 1, segments: [...s.segments, amount] }));
-    setLast({ name: NAMES[state.people % NAMES.length], amount, key: Date.now() });
+    setLast({ name: NAMES[state.people % NAMES.length], amount, key: state.people });
   };
 
   return (

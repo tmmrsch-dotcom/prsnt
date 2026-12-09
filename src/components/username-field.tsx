@@ -7,10 +7,11 @@ import { Field, Input } from "@/components/ui/field";
 
 export function UsernameField({ defaultValue, error }: { defaultValue: string; error?: string }) {
   const [value, setValue] = useState(defaultValue);
-  const [status, setStatus] = useState<{ ok: boolean; message: string } | null>(null);
+  const [checked, setStatus] = useState<{ ok: boolean; message: string; for: string } | null>(null);
+  const status = value && checked?.for === value ? checked : null;
   useEffect(() => {
-    if (!value) return setStatus(null);
-    const t = setTimeout(() => checkUsernameAction(value).then(setStatus), 350);
+    if (!value) return;
+    const t = setTimeout(() => checkUsernameAction(value).then((r) => setStatus({ ...r, for: value })), 350);
     return () => clearTimeout(t);
   }, [value]);
   return (
