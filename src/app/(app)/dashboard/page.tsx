@@ -51,7 +51,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           {[
             { label: "raised for you", value: formatMoney(raised), bg: "bg-butter" },
             { label: people === 1 ? "contribution" : "contributions", value: String(people), bg: "bg-lavender" },
-            { label: fulfilled.length === 1 ? "wish fulfilled" : "wishes fulfilled", value: String(fulfilled.length), bg: "bg-white" },
+            { label: fulfilled.length === 1 ? "wish come true" : "wishes come true", value: String(fulfilled.length), bg: "bg-white" },
           ].map((s) => (
             <div key={s.label} className={cn("rounded-card p-4 sm:p-6", s.bg)}>
               <p className="font-display text-2xl font-black tracking-tight tabular sm:text-4xl">{s.value}</p>
@@ -133,7 +133,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                     <p className="truncate text-sm font-bold">{i.product.title}</p>
                     <p className={cn("truncate text-xs", done ? "text-cream/70" : "text-mute")}>{i.wishlistTitle}</p>
                     {done ? (
-                      <Badge tone="butter" className="mt-2">Wish fulfilled</Badge>
+                      <Badge tone="butter" className="mt-2">Wish come true!</Badge>
                     ) : (
                       <>
                         <ChipProgress fundedCents={i.fundedCents} targetCents={i.targetCents} contributors={i.contributorCount} size="sm" className="mt-2" />
@@ -190,7 +190,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                       <p className="truncate font-bold">{i.product.title}</p>
                       <p className="text-sm text-cream/70">{i.contributorCount} people · {formatMoney(i.targetCents)}</p>
                     </div>
-                    <Badge tone="butter">Wish fulfilled</Badge>
+                    <Badge tone="butter">Wish come true!</Badge>
                     <ArrowUpRight className="size-5 opacity-60 transition group-hover:opacity-100" />
                   </Link>
                 </li>

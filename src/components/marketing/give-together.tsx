@@ -67,7 +67,7 @@ export function GiveTogether() {
         <AnimatePresence mode="wait">
           {done ? (
             <motion.p key="done" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-center gap-3 font-bold text-tomato">
-              🎉 Wish fulfilled! {state.people} people made it happen.
+              🎉 Wish come true! {state.people} people made it happen.
               <button onClick={() => { setState(START); setLast(null); }} className="inline-flex items-center gap-1 text-xs font-semibold text-mute underline">
                 <RotateCcw className="size-3" /> again
               </button>

@@ -235,7 +235,7 @@ export function buildSeed(): DemoDb {
       id: randomUUID(),
       userId: emma.id,
       type: "wish_fulfilled",
-      title: "Wish fulfilled: Instant Film Camera",
+      title: "Wish come true: Instant Film Camera",
       body: "4 people made this happen together.",
       data: { itemId: db.items[2].id, wishlistSlug: "emma-turns-30" },
       readAt: null,

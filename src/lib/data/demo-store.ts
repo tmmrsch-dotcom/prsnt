@@ -169,7 +169,7 @@ function recomputeFunding(db: DemoDb, itemId: string, newlyConfirmed?: Contribut
       id: randomUUID(),
       userId: wishlist.ownerId,
       type: "wish_fulfilled",
-      title: `Wish fulfilled: ${product.title}`,
+      title: `Wish come true: ${product.title}`,
       body: `${item.contributorCount} ${item.contributorCount === 1 ? "person" : "people"} made this happen together.`,
       data: { itemId, wishlistSlug: wishlist.slug },
       readAt: null,

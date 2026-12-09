@@ -230,7 +230,7 @@ export default async function Home() {
             </Reveal>
             <div className="mt-14 grid gap-4 md:grid-cols-3">
               {[
-                { t: "Wish fulfilled", b: "Everyone who chipped in gets to share the moment. The owner gets a celebration worth remembering.", e: "🎉" },
+                { t: "Wish come true!", b: "Everyone who chipped in gets to share the moment. The owner gets a celebration worth remembering.", e: "🎉" },
                 { t: "Ordered for you", b: "No collecting money, no awkward transfers. PRSNT handles the purchase with the shop.", e: "📦" },
                 { t: "Prices that move", b: "If the price drops, the goal drops too. If it rises, everyone sees it, clearly.", e: "📉" },
               ].map((f, i) => (

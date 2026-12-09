@@ -84,7 +84,7 @@ export function Celebration({
             transition={{ delay: 0.6, type: "spring", stiffness: 260, damping: 14 }}
             className="absolute -top-5 -left-3 rounded-chip bg-butter px-5 py-2.5 font-display text-lg font-black text-ink shadow-lift"
           >
-            ✨ Wish fulfilled
+            ✨ Wish come true!
           </motion.span>
         </motion.div>
 

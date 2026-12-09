@@ -7,7 +7,7 @@ import { getPurchaseProvider } from "@/lib/purchasing";
 import { Logo } from "@/components/brand/logo";
 import { Celebration } from "@/components/public/celebration";
 
-export const metadata: Metadata = { title: "Wish fulfilled" };
+export const metadata: Metadata = { title: "Wish come true!" };
 
 export default async function FulfilledPage({ params, searchParams }: PageProps<"/w/[slug]/fulfilled/[itemId]">) {
   const { slug, itemId } = await params;

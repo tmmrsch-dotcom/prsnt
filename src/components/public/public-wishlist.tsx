@@ -100,7 +100,7 @@ function ProductCard({ item, sticker, onChipIn, isOwner }: { item: PublicItem; s
         <ProductImage src={item.product.imageUrl} alt={item.product.title} className="aspect-[4/3] bg-butter" imgClassName="transition duration-700 group-hover:scale-[1.04]" />
       </button>
       {sticker && <span className={cn("absolute top-5 left-5 -rotate-4 rounded-chip px-3 py-1 text-xs font-bold shadow-soft", stickerTone)}>{sticker.label}</span>}
-      {done && <Badge tone="butter" className="absolute top-5 left-5 -rotate-4 px-3 py-1.5 text-sm shadow-soft">✨ Wish fulfilled</Badge>}
+      {done && <Badge tone="butter" className="absolute top-5 left-5 -rotate-4 px-3 py-1.5 text-sm shadow-soft">✨ Wish come true!</Badge>}
 
       <div className="flex flex-1 flex-col px-1.5 pt-4 pb-1">
         <div className="flex items-start justify-between gap-3">
@@ -140,7 +140,7 @@ function ProductCard({ item, sticker, onChipIn, isOwner }: { item: PublicItem; s
           </div>
           {!done && !isOwner && (
             <button onClick={onChipIn} className="mt-4 h-12 w-full rounded-chip bg-tomato px-5 font-display text-[15px] font-bold text-white transition hover:bg-[#D6301C] active:scale-[0.98]">
-              Contribute to this gift
+              Chip in
             </button>
           )}
         </div>

@@ -270,7 +270,7 @@ begin
       from public.wishlists w join public.products p on p.id = v_item.product_id
      where w.id = v_item.wishlist_id;
     insert into public.notifications (user_id, type, title, body, data)
-    values (v_owner, 'wish_fulfilled', 'Wish fulfilled: ' || v_title,
+    values (v_owner, 'wish_fulfilled', 'Wish come true: ' || v_title,
             v_count || case when v_count = 1 then ' person' else ' people' end || ' made this happen together.',
             jsonb_build_object('itemId', p_item_id, 'wishlistSlug', v_slug));
   end if;

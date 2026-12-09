@@ -182,7 +182,7 @@ function OwnerItemCard({ item, onEdit }: { item: ItemWithProduct; onEdit: () => 
   return (
     <div className={cn("relative flex h-full flex-col rounded-card border-2 p-3", done ? "border-cobalt bg-cobalt text-cream" : "border-oat bg-white")}>
       <ProductImage src={item.product.imageUrl} alt={item.product.title} className="aspect-[4/3] rounded-2xl" />
-      {done && <Badge tone="butter" className="absolute top-5 left-5 -rotate-4">Wish fulfilled</Badge>}
+      {done && <Badge tone="butter" className="absolute top-5 left-5 -rotate-4">Wish come true!</Badge>}
       <div className="absolute top-5 right-5">
         <button onClick={() => setMenu((m) => !m)} className="grid size-9 place-items-center rounded-full bg-white/90 text-ink shadow-soft backdrop-blur" aria-label="Wish options" aria-expanded={menu}>
           <MoreHorizontal className="size-5" />

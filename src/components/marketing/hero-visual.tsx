@@ -72,7 +72,7 @@ export function HeroVisual() {
                   <p className="mt-1.5 text-xs font-semibold tabular">
                     {done ? (
                       <span className="inline-flex items-center gap-1 text-tomato">
-                        <Check className="size-3.5" strokeWidth={3} /> Wish fulfilled
+                        <Check className="size-3.5" strokeWidth={3} /> Wish come true!
                       </span>
                     ) : (
                       <>
